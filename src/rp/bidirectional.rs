@@ -1,4 +1,4 @@
-use super::{telemetry_to_erpm, DshotSpeed, THROTTLE_IDLE};
+use super::{command_frame, telemetry_to_erpm, DshotSpeed, THROTTLE_IDLE};
 use crate::{
     decode_extended_telemetry, gcr_decode, verify_telemetry_crc, Command, DshotError,
     ExtendedTelemetry, Telemetry,
@@ -383,7 +383,7 @@ impl<'a, PIO: Instance, const SM: usize> BidirDshotPio<'a, PIO, SM> {
     /// Returns `DshotError::TxBusy` if the TX FIFO is full, meaning the frame
     /// was not queued.
     pub fn send_command(&mut self, cmd: Command) -> Result<(), DshotError> {
-        let frame = Frame::<BidirectionalDshot>::command(cmd, false);
+        let frame = command_frame::<BidirectionalDshot>(cmd);
         self.push_frame(frame.inner())
     }
 
@@ -411,7 +411,7 @@ impl<'a, PIO: Instance, const SM: usize> BidirDshotPio<'a, PIO, SM> {
     /// Returns `DshotError::TxBusy` if the state machine does not accept the
     /// frame within one TX FIFO drain.
     pub async fn send_command_async(&mut self, cmd: Command) -> Result<(), DshotError> {
-        let frame = Frame::<BidirectionalDshot>::command(cmd, false);
+        let frame = command_frame::<BidirectionalDshot>(cmd);
         self.push_frame_async(frame.inner()).await
     }
 

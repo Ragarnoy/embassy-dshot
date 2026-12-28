@@ -5,7 +5,7 @@ pub use bidirectional::{BidirDshotPio, BidirDshotProgram};
 pub use unidirectional::DshotPio;
 
 use crate::{Command, DshotError};
-use dshot_frame::{Frame, NormalDshot};
+use dshot_frame::{DshotProtocol, Frame, NormalDshot};
 
 pub use crate::dshot_speed::DshotSpeed;
 
@@ -72,11 +72,42 @@ pub const fn raw_to_command(cmd: u16) -> Option<Command> {
     }
 }
 
+/// Build a command frame that ESC firmware will act on.
+///
+/// `BLHeli_S` and Bluejay ignore commands 1-47 unless the telemetry bit is set.
+/// `MotorStop` is a zero throttle rather than a command, so it doesn't need it.
+fn command_frame<P: DshotProtocol>(cmd: Command) -> Frame<P> {
+    Frame::command(cmd, !matches!(cmd, Command::MotorStop))
+}
+
 fn make_command_frame(cmd: u16) -> Result<Frame<NormalDshot>, DshotError> {
     if cmd < 48 {
         let command = raw_to_command(cmd).ok_or(DshotError::InvalidThrottle)?;
-        Ok(Frame::<NormalDshot>::command(command, false))
+        Ok(command_frame(command))
     } else {
         Frame::<NormalDshot>::new(cmd.saturating_sub(48), false).ok_or(DshotError::InvalidThrottle)
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::make_command_frame;
+
+    /// ESC firmware drops commands 1-47 unless the telemetry bit is set.
+    #[test]
+    fn commands_set_the_telemetry_bit() {
+        for cmd in [1, 7, 8, 12, 20, 21, 47] {
+            let frame = make_command_frame(cmd).unwrap();
+            assert!(frame.telemetry_enabled(), "command {cmd}");
+        }
+    }
+
+    /// Motor stop and throttle are not commands, so they don't ask for telemetry.
+    #[test]
+    fn stop_and_throttle_leave_the_telemetry_bit_clear() {
+        for value in [0, 48, 1000, 2047] {
+            let frame = make_command_frame(value).unwrap();
+            assert!(!frame.telemetry_enabled(), "value {value}");
+        }
     }
 }

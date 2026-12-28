@@ -5,6 +5,15 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [Unreleased]
+
+### Fixed
+
+- Commands sent without reading telemetry (`command`, `reverse`, `send_command` and
+  their async and repeated variants, on both drivers) now set the telemetry bit.
+  BLHeli_S and Bluejay ignore commands 1-47 without it, so beeps, direction changes
+  and settings saves were silently dropped. `MotorStop` still leaves it clear.
+
 ## [0.5.1] - 2026-09-28
 
 ### Added
