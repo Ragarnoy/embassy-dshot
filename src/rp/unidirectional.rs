@@ -1,4 +1,4 @@
-use super::{make_command_frame, DshotSpeed, THROTTLE_IDLE};
+use super::{command_frame, make_command_frame, DshotSpeed, THROTTLE_IDLE};
 use crate::{Command, DshotError, DshotPioAsync, DshotPioTrait};
 use dshot_frame::{Frame, NormalDshot};
 use embassy_rp::clocks::clk_sys_freq;
@@ -119,7 +119,7 @@ macro_rules! impl_dshot_traits {
                     } else {
                         Command::SpinDirectionNormal
                     };
-                    let frame = Frame::<NormalDshot>::command(cmd, false);
+                    let frame = command_frame::<NormalDshot>(cmd);
                     self.pio_instance.$sm.tx().push(u32::from(frame.inner()));
                 )+
             }
@@ -142,7 +142,7 @@ macro_rules! impl_dshot_traits {
             }
 
             fn send_command(&mut self, cmd: Command) {
-                let frame = Frame::<NormalDshot>::command(cmd, false);
+                let frame = command_frame::<NormalDshot>(cmd);
                 $(
                     self.pio_instance.$sm.tx().push(u32::from(frame.inner()));
                 )+
@@ -171,7 +171,7 @@ macro_rules! impl_dshot_traits {
                     } else {
                         Command::SpinDirectionNormal
                     };
-                    let frame = Frame::<NormalDshot>::command(cmd, false);
+                    let frame = command_frame::<NormalDshot>(cmd);
                     self.pio_instance.$sm.tx().wait_push(u32::from(frame.inner())).await;
                 )+
             }
@@ -196,7 +196,7 @@ macro_rules! impl_dshot_traits {
             }
 
             async fn send_command_async(&mut self, cmd: Command) {
-                let frame = Frame::<NormalDshot>::command(cmd, false);
+                let frame = command_frame::<NormalDshot>(cmd);
                 $(
                     self.pio_instance.$sm.tx().wait_push(u32::from(frame.inner())).await;
                 )+
